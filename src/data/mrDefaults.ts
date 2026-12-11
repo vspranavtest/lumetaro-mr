@@ -1,270 +1,313 @@
-import type { ClassEnrolmentRow, MonthlyReturnData, SchoolProfile } from '../types/mr';
+import type {
+  CommunityAttendancePair,
+  KudikanakkuData,
+  KudikanakkuGroup4,
+  MonthlyReturnData,
+  PodhuViparangalData,
+  SanctionedPostCounts,
+  SchoolCategory,
+  SchoolProfile,
+  StudentAttendanceRow,
+  TeacherRosterRow,
+} from '../types/mr';
 
 export const TAMIL_MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
+  'ஜனவரி',
+  'பிப்ரவரி',
+  'மார்ச்',
+  'ஏப்ரல்',
+  'மே',
+  'ஜூன்',
+  'ஜூலை',
+  'ஆகஸ்ட்',
+  'செப்டம்பர்',
+  'அக்டோபர்',
+  'நவம்பர்',
+  'டிசம்பர்',
 ];
 
-export const DEFAULT_CLASSES = ['I', 'II', 'III', 'IV', 'V'];
+export const ROMAN_CLASSES = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
-export function createEmptyClassRow(className: string): ClassEnrolmentRow {
+export const KUDIKANAKKU_ROW_LABELS = [
+  'பள்ளி வயதுடையவர்',
+  'இப்பள்ளியில் படிப்பவர்',
+  'வேறு பள்ளியில் படிப்பவர்',
+  'பள்ளியில் சேர்க்க வேண்டியவர்',
+  'வேறு ஊர்களிலிருந்து வந்து படிப்பவர்',
+];
+
+export function createEmptyTeacherRow(index = 0): TeacherRosterRow {
   return {
-    className,
-    boysOC: 0,
-    girlsOC: 0,
-    boysBC: 0,
-    girlsBC: 0,
-    boysMBC: 0,
-    girlsMBC: 0,
-    boysSC: 0,
-    girlsSC: 0,
-    boysST: 0,
-    girlsST: 0,
-    workingDays: 22,
-    totalAttendanceBoys: 0,
-    totalAttendanceGirls: 0,
+    id: `t-${Date.now()}-${index}`,
+    name: '',
+    designation: '',
+    grade: '',
+    gender: '',
+    religion: '',
+    caste: '',
+    community: '',
+    classesHandled: '',
+    appointmentType: 'நிரந்தரம்',
+    dateOfBirth: '',
+    firstJoiningDate: '',
+    schoolJoiningDate: '',
+    generalQualification: '',
+    professionalQualification: '',
+    otherTrainings: '',
+    leaveDetails: '',
+    gpfAccountNo: '',
+    gpfSubscription: '',
+    licPolicyNo: '',
+    licAmount: '',
+    basicPay: '',
+    residentialPlace: '',
+    remarks: '',
   };
 }
 
-export function createNewMRFromProfile(profile: SchoolProfile): MonthlyReturnData {
+export function createEmptyGroup4(): KudikanakkuGroup4 {
+  return { boys6to11: 0, girls6to11: 0, boys11to14: 0, girls11to14: 0 };
+}
+
+export function createEmptyKudikanakku(): KudikanakkuData {
+  return {
+    villagePopulation: {
+      sc: { boys: 0, girls: 0 },
+      scaSt: { boys: 0, girls: 0 },
+      bcBcm: { boys: 0, girls: 0 },
+      mbc: { boys: 0, girls: 0 },
+      dncOc: { boys: 0, girls: 0 },
+    },
+    rows: KUDIKANAKKU_ROW_LABELS.map((label, idx) => ({
+      id: `kudi-${idx}`,
+      label,
+      sc: createEmptyGroup4(),
+      scaSt: createEmptyGroup4(),
+      bcBcm: createEmptyGroup4(),
+      mbc: createEmptyGroup4(),
+      dncOc: createEmptyGroup4(),
+    })),
+  };
+}
+
+export function createDefaultPodhu(profile?: SchoolProfile): PodhuViparangalData {
+  const category: SchoolCategory = profile?.schoolCategory || 'தொடக்கப்பள்ளி';
+  const defaultToClass = category === 'நடுநிலைப்பள்ளி' ? 'VIII' : 'V';
+  return {
+    schoolCategory: category,
+    schoolPlace: profile?.schoolName || '',
+    schoolStartDate: '',
+    schoolStartOrder: '',
+    recognizedClassFrom: 'I',
+    recognizedClassTo: defaultToClass,
+    permanentOrderNoDate: '',
+    temporaryOrderNoDate: '',
+    recognitionExpiryDate: '',
+    sanctionedPosts: { hm: 0, tamilTeacher: 0, physicalEd: 0, craftTeacher: 0, sgt: 0, others: 0 },
+    adminOfficePlace: profile?.block || '',
+    timingMorningFrom: '09:15',
+    timingMorningTo: '12:30',
+    timingEveningFrom: '13:30',
+    timingEveningTo: '16:10',
+    weeklyHolidays: 'சனி, ஞாயிறு',
+    buildingArea: '',
+    buildingCapacity: '',
+    buildingOwnership: 'சொந்தம்',
+    buildingRent: '',
+    classroomCount: '',
+    fireCertificate: '',
+    sanitaryCertificate: '',
+    gardenArea: '',
+    playgroundArea: '',
+    sanitary: {
+      boysUrinal: '',
+      boysToilet: '',
+      girlsUrinal: '',
+      girlsToilet: '',
+      teachersUrinal: '',
+      teachersToilet: '',
+    },
+    drinkingWaterAvailable: 'ஆம்',
+    drinkingWaterMethod: '',
+    workingDaysThisMonth: '',
+    workingDaysFromJune: '',
+    midDayMealCount: '',
+    beoVisitDate: '',
+    auditDate: '',
+  };
+}
+
+export function createEmptyCommunityPair(): CommunityAttendancePair {
+  return { regBoys: 0, regGirls: 0, attBoys: 0, attGirls: 0 };
+}
+
+export function createEmptyStudentRow(className: string, sectionName = ''): StudentAttendanceRow {
+  return {
+    id: `stu-${className}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    className,
+    sectionName,
+    openingBoys: 0,
+    openingGirls: 0,
+    admittedBoys: 0,
+    admittedGirls: 0,
+    leftBoys: 0,
+    leftGirls: 0,
+    closingBoys: 0,
+    closingGirls: 0,
+    avgAttendanceBoys: 0,
+    avgAttendanceGirls: 0,
+    sc: createEmptyCommunityPair(),
+    sca: createEmptyCommunityPair(),
+    st: createEmptyCommunityPair(),
+    bcBcm: createEmptyCommunityPair(),
+    mbc: createEmptyCommunityPair(),
+    dncOc: createEmptyCommunityPair(),
+    remarks: '',
+  };
+}
+
+export function getClassesForSchoolCategory(category: SchoolCategory): string[] {
+  return category === 'நடுநிலைப்பள்ளி'
+    ? ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII']
+    : ['I', 'II', 'III', 'IV', 'V'];
+}
+
+export function sumSanctionedPosts(p: SanctionedPostCounts): number {
+  return (
+    (Number(p.hm) || 0) +
+    (Number(p.tamilTeacher) || 0) +
+    (Number(p.physicalEd) || 0) +
+    (Number(p.craftTeacher) || 0) +
+    (Number(p.sgt) || 0) +
+    (Number(p.others) || 0)
+  );
+}
+
+export function sumKudikanakkuRowTotals(row: KudikanakkuData['rows'][number]): KudikanakkuGroup4 {
+  const groups = [row.sc, row.scaSt, row.bcBcm, row.mbc, row.dncOc];
+  return groups.reduce(
+    (acc, g) => ({
+      boys6to11: acc.boys6to11 + (Number(g.boys6to11) || 0),
+      girls6to11: acc.girls6to11 + (Number(g.girls6to11) || 0),
+      boys11to14: acc.boys11to14 + (Number(g.boys11to14) || 0),
+      girls11to14: acc.girls11to14 + (Number(g.girls11to14) || 0),
+    }),
+    createEmptyGroup4()
+  );
+}
+
+export function sumVillagePopTotals(pop: KudikanakkuData['villagePopulation']) {
+  const groups = [pop.sc, pop.scaSt, pop.bcBcm, pop.mbc, pop.dncOc];
+  return groups.reduce(
+    (acc, g) => ({
+      boys: acc.boys + (Number(g.boys) || 0),
+      girls: acc.girls + (Number(g.girls) || 0),
+    }),
+    { boys: 0, girls: 0 }
+  );
+}
+
+export function computeStudentTotals(rows: StudentAttendanceRow[]) {
+  const sumPair = (
+    acc: CommunityAttendancePair,
+    val: CommunityAttendancePair
+  ): CommunityAttendancePair => ({
+    regBoys: acc.regBoys + (Number(val.regBoys) || 0),
+    regGirls: acc.regGirls + (Number(val.regGirls) || 0),
+    attBoys: acc.attBoys + (Number(val.attBoys) || 0),
+    attGirls: acc.attGirls + (Number(val.attGirls) || 0),
+  });
+
+  return rows.reduce(
+    (acc, r) => ({
+      openingBoys: acc.openingBoys + (Number(r.openingBoys) || 0),
+      openingGirls: acc.openingGirls + (Number(r.openingGirls) || 0),
+      admittedBoys: acc.admittedBoys + (Number(r.admittedBoys) || 0),
+      admittedGirls: acc.admittedGirls + (Number(r.admittedGirls) || 0),
+      leftBoys: acc.leftBoys + (Number(r.leftBoys) || 0),
+      leftGirls: acc.leftGirls + (Number(r.leftGirls) || 0),
+      closingBoys: acc.closingBoys + (Number(r.closingBoys) || 0),
+      closingGirls: acc.closingGirls + (Number(r.closingGirls) || 0),
+      avgAttendanceBoys: acc.avgAttendanceBoys + (Number(r.avgAttendanceBoys) || 0),
+      avgAttendanceGirls: acc.avgAttendanceGirls + (Number(r.avgAttendanceGirls) || 0),
+      sc: sumPair(acc.sc, r.sc),
+      sca: sumPair(acc.sca, r.sca),
+      st: sumPair(acc.st, r.st),
+      bcBcm: sumPair(acc.bcBcm, r.bcBcm),
+      mbc: sumPair(acc.mbc, r.mbc),
+      dncOc: sumPair(acc.dncOc, r.dncOc),
+    }),
+    {
+      openingBoys: 0,
+      openingGirls: 0,
+      admittedBoys: 0,
+      admittedGirls: 0,
+      leftBoys: 0,
+      leftGirls: 0,
+      closingBoys: 0,
+      closingGirls: 0,
+      avgAttendanceBoys: 0,
+      avgAttendanceGirls: 0,
+      sc: createEmptyCommunityPair(),
+      sca: createEmptyCommunityPair(),
+      st: createEmptyCommunityPair(),
+      bcBcm: createEmptyCommunityPair(),
+      mbc: createEmptyCommunityPair(),
+      dncOc: createEmptyCommunityPair(),
+    }
+  );
+}
+
+export function formatDateDDMMYYYY(isoDate?: string): string {
+  if (!isoDate) return '';
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+  if (match) {
+    return `${match[3]}/${match[2]}/${match[1]}`;
+  }
+  return isoDate;
+}
+
+export function createNewMRFromProfile(
+  profile: SchoolProfile,
+  localSalaries?: Record<string, string>
+): MonthlyReturnData {
   const now = new Date();
   const month = TAMIL_MONTHS[now.getMonth()];
   const year = String(now.getFullYear());
+  const podhu = profile.lastPodhuDefaults
+    ? { ...profile.lastPodhuDefaults }
+    : createDefaultPodhu(profile);
+  const kudikanakku = profile.lastKudikanakkuDefaults
+    ? JSON.parse(JSON.stringify(profile.lastKudikanakkuDefaults)) as KudikanakkuData
+    : createEmptyKudikanakku();
+
+  // Only prefill teachers added in the Teacher Roster (never auto-add the portal user)
+  const teacherDetails: TeacherRosterRow[] = (profile.teachers || []).map((t) => ({
+    ...createEmptyTeacherRow(),
+    ...t,
+    basicPay: (localSalaries && localSalaries[t.id]) || t.basicPay || '',
+  }));
+
+  const classes = getClassesForSchoolCategory(podhu.schoolCategory);
+  const studentAttendance = classes.map((cls) => createEmptyStudentRow(cls, ''));
 
   return {
     month,
     year,
-    schoolName: profile.schoolName || '',
-    udiseCode: profile.udiseCode || '',
-    district: profile.district || '',
-    block: profile.block || '',
-    villagePanchayat: profile.villagePanchayat || '',
-    schoolType: profile.schoolType || 'Government Primary School',
-    medium: profile.medium || 'Tamil',
-    totalWorkingDays: 22,
-    schoolStartDate: `${year}-${String(now.getMonth() + 1).padStart(2, '0')}-01`,
-    schoolEndDate: `${year}-${String(now.getMonth() + 1).padStart(2, '0')}-28`,
-    classEnrolment: DEFAULT_CLASSES.map(createEmptyClassRow),
-    teacherAttendance: profile.teachers.map((t) => ({
-      id: t.id,
-      name: t.name,
-      designation: t.designation,
-      ifhrmsId: t.aadhaarOrIfhrms,
-      daysPresent: 22,
-      casualLeave: 0,
-      earnedLeave: 0,
-      medicalLeave: 0,
-      otherLeave: 0,
-      grossPay: 0,
-      deductions: 0,
-      netPay: 0,
-      remarks: '',
-    })),
-    sanctionedPosts: Math.max(profile.teachers.length, 2),
-    workingPosts: profile.teachers.length,
-    vacantPosts: Math.max(0, Math.max(profile.teachers.length, 2) - profile.teachers.length),
-    midDayMeal: {
-      beneficiariesEnrolled: 0,
-      mealsServedTotal: 0,
-      riceOpeningKg: 0,
-      riceReceivedKg: 0,
-      riceConsumedKg: 0,
-      dalConsumedKg: 0,
-      oilConsumedLitres: 0,
-      eggsDistributed: 0,
-      cookingCostSpent: 0,
-      organizerName: '',
+    podhu,
+    kudikanakku,
+    workingTeachersCounts: {
+      hm: 0,
+      tamilTeacher: 0,
+      physicalEd: 0,
+      craftTeacher: 0,
+      sgt: teacherDetails.length,
+      others: 0,
     },
-    schemes: {
-      textbooksDistributed: 'முழுமையாக வழங்கப்பட்டது',
-      notebooksDistributed: 'வழங்கப்பட்டது',
-      uniformsDistributed: 'நடவடிக்கையில்',
-      bicyclesOrBags: 'பொருந்தாது',
-      scholarshipsClaimed: 'இல்லை',
-      smcMeetingDate: '',
-      smcMembersPresent: 0,
-      inspectionRemarks: 'பள்ளிச் செயல்பாடுகள் திருப்திகரமாக உள்ளன.',
-    },
-    headmasterName: profile.headmasterName || '',
+    teacherDetails,
+    studentAttendance,
+    declarationPlace: podhu.schoolPlace || profile.villagePanchayat || '',
     declarationDate: now.toISOString().slice(0, 10),
-    declarationPlace: profile.villagePanchayat || profile.block || '',
     updatedAt: now.toISOString(),
   };
-}
-
-export function createSampleMRData(): MonthlyReturnData {
-  return {
-    isSample: true,
-    month: 'November',
-    year: String(new Date().getFullYear()),
-    schoolName: 'அரசு தொடக்கப் பள்ளி, கீழப்பாவூர்',
-    udiseCode: '33290401201',
-    district: 'தென்காசி (Tenkasi)',
-    block: 'கீழப்பாவூர் (Keelapavoor)',
-    villagePanchayat: 'கீழப்பாவூர்',
-    schoolType: 'அரசு தொடக்கப் பள்ளி',
-    medium: 'தமிழ் (Tamil)',
-    totalWorkingDays: 21,
-    schoolStartDate: '2026-11-02',
-    schoolEndDate: '2026-11-30',
-    classEnrolment: [
-      {
-        className: 'I',
-        boysOC: 1,
-        girlsOC: 1,
-        boysBC: 5,
-        girlsBC: 6,
-        boysMBC: 3,
-        girlsMBC: 2,
-        boysSC: 2,
-        girlsSC: 3,
-        boysST: 0,
-        girlsST: 0,
-        workingDays: 21,
-        totalAttendanceBoys: 220,
-        totalAttendanceGirls: 241,
-      },
-      {
-        className: 'II',
-        boysOC: 0,
-        girlsOC: 1,
-        boysBC: 6,
-        girlsBC: 5,
-        boysMBC: 2,
-        girlsMBC: 3,
-        boysSC: 3,
-        girlsSC: 2,
-        boysST: 0,
-        girlsST: 0,
-        workingDays: 21,
-        totalAttendanceBoys: 218,
-        totalAttendanceGirls: 220,
-      },
-      {
-        className: 'III',
-        boysOC: 1,
-        girlsOC: 0,
-        boysBC: 4,
-        girlsBC: 7,
-        boysMBC: 3,
-        girlsMBC: 2,
-        boysSC: 2,
-        girlsSC: 2,
-        boysST: 0,
-        girlsST: 0,
-        workingDays: 21,
-        totalAttendanceBoys: 198,
-        totalAttendanceGirls: 221,
-      },
-      {
-        className: 'IV',
-        boysOC: 1,
-        girlsOC: 1,
-        boysBC: 5,
-        girlsBC: 5,
-        boysMBC: 2,
-        girlsMBC: 3,
-        boysSC: 2,
-        girlsSC: 2,
-        boysST: 0,
-        girlsST: 0,
-        workingDays: 21,
-        totalAttendanceBoys: 201,
-        totalAttendanceGirls: 219,
-      },
-      {
-        className: 'V',
-        boysOC: 0,
-        girlsOC: 1,
-        boysBC: 6,
-        girlsBC: 4,
-        boysMBC: 3,
-        girlsMBC: 3,
-        boysSC: 3,
-        girlsSC: 2,
-        boysST: 0,
-        girlsST: 0,
-        workingDays: 21,
-        totalAttendanceBoys: 238,
-        totalAttendanceGirls: 202,
-      },
-    ],
-    teacherAttendance: [
-      {
-        id: 'sample-1',
-        name: 'திருமதி. க. மலர்விழி',
-        designation: 'தலைமை ஆசிரியர் (HM)',
-        ifhrmsId: '33010928411',
-        daysPresent: 20,
-        casualLeave: 1,
-        earnedLeave: 0,
-        medicalLeave: 0,
-        otherLeave: 0,
-        grossPay: 68400,
-        deductions: 8200,
-        netPay: 60200,
-        remarks: '1 நாள் தற்செயல் விடுப்பு',
-      },
-      {
-        id: 'sample-2',
-        name: 'திரு. சு. அருண்மொழி',
-        designation: 'இடைநிலை ஆசிரியர் (SGT)',
-        ifhrmsId: '33010928455',
-        daysPresent: 21,
-        casualLeave: 0,
-        earnedLeave: 0,
-        medicalLeave: 0,
-        otherLeave: 0,
-        grossPay: 54200,
-        deductions: 6100,
-        netPay: 48100,
-        remarks: '-',
-      },
-    ],
-    sanctionedPosts: 3,
-    workingPosts: 2,
-    vacantPosts: 1,
-    midDayMeal: {
-      beneficiariesEnrolled: 108,
-      mealsServedTotal: 2160,
-      riceOpeningKg: 350,
-      riceReceivedKg: 200,
-      riceConsumedKg: 216,
-      dalConsumedKg: 32,
-      oilConsumedLitres: 11,
-      eggsDistributed: 2160,
-      cookingCostSpent: 12960,
-      organizerName: 'திருமதி. ரா. செல்லம்மாள்',
-    },
-    schemes: {
-      textbooksDistributed: '108 மாணவர்களுக்கும் வழங்கப்பட்டது',
-      notebooksDistributed: 'முழுமையாக வழங்கப்பட்டது',
-      uniformsDistributed: '2 இணைகள் வழங்கப்பட்டது',
-      bicyclesOrBags: 'புத்தகப் பை வழங்கப்பட்டது',
-      scholarshipsClaimed: 'பொருந்தாது',
-      smcMeetingDate: '2026-11-18',
-      smcMembersPresent: 16,
-      inspectionRemarks: 'வட்டாரக் கல்வி அலுவலர் 14.11.2026 அன்று பார்வையிட்டார்.',
-    },
-    headmasterName: 'க. மலர்விழி',
-    declarationDate: '2026-11-30',
-    declarationPlace: 'கீழப்பாவூர்',
-    updatedAt: new Date().toISOString(),
-  };
-}
-
-export function sumClassRow(row: ClassEnrolmentRow) {
-  const boys = row.boysOC + row.boysBC + row.boysMBC + row.boysSC + row.boysST;
-  const girls = row.girlsOC + row.girlsBC + row.girlsMBC + row.girlsSC + row.girlsST;
-  return { boys, girls, total: boys + girls };
 }

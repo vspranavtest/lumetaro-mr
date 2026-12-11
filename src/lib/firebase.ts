@@ -8,9 +8,21 @@ import {
   signOut as firebaseSignOut,
   type User,
 } from 'firebase/auth';
-import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
-import type { SchoolProfile } from '../types/mr';
-import { getLocalProfile, saveLocalProfile } from './db';
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  collection,
+  getDocs,
+} from 'firebase/firestore';
+import type { AdminTeacherRecord, SchoolProfile } from '../types/mr';
+import {
+  getLocalProfile,
+  getLocalSalaries,
+  saveLocalProfile,
+  saveLocalSalaries,
+} from './db';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || '',
@@ -24,6 +36,23 @@ const firebaseConfig = {
 export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey && firebaseConfig.projectId
 );
+
+export const ADMIN_EMAIL = (import.meta.env.VITE_ADMIN_EMAIL || '').trim().toLowerCase();
+
+export function isAdminEmail(email?: string | null): boolean {
+  if (!ADMIN_EMAIL || !email) return false;
+  return email.trim().toLowerCase() === ADMIN_EMAIL;
+}
+
+export function getFirebaseRuntimeInfo() {
+  return {
+    projectId: firebaseConfig.projectId || 'Not configured',
+    authDomain: firebaseConfig.authDomain || 'Not configured',
+    storageBucket: firebaseConfig.storageBucket || 'Not configured',
+    appIdConfigured: Boolean(firebaseConfig.appId),
+    adminEmailConfigured: Boolean(ADMIN_EMAIL),
+  };
+}
 
 const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
@@ -97,6 +126,10 @@ export async function signOutUser(): Promise<void> {
 
 export function createEmptyProfile(): SchoolProfile {
   return {
+    ownerName: '',
+    ownerDesignation: '',
+    ownerPhotoDataUrl: '',
+    profileCompleted: false,
     schoolName: '',
     udiseCode: '',
     district: '',
@@ -115,17 +148,31 @@ export function createEmptyProfile(): SchoolProfile {
  * Reads `teachers/{uid}` from Firestore ONLY ONCE if local IndexedDB cache is empty.
  */
 export async function loadTeacherProfileOnce(uid: string): Promise<SchoolProfile> {
+  const localSalaries = await getLocalSalaries(uid);
   const cached = await getLocalProfile(uid);
   if (cached) {
-    return cached;
+    return {
+      ...cached,
+      teachers: (cached.teachers || []).map((t) => ({
+        ...t,
+        basicPay: localSalaries[t.id] || t.basicPay || '',
+      })),
+    };
   }
 
   const profileRef = doc(firestore, 'teachers', uid);
   const snap = await getDoc(profileRef);
   if (snap.exists()) {
     const parsed = snap.data() as SchoolProfile;
-    await saveLocalProfile(uid, parsed);
-    return parsed;
+    const merged: SchoolProfile = {
+      ...parsed,
+      teachers: (parsed.teachers || []).map((t) => ({
+        ...t,
+        basicPay: localSalaries[t.id] || t.basicPay || '',
+      })),
+    };
+    await saveLocalProfile(uid, merged);
+    return merged;
   }
 
   const empty = createEmptyProfile();
@@ -135,19 +182,113 @@ export async function loadTeacherProfileOnce(uid: string): Promise<SchoolProfile
 
 /**
  * Writes `teachers/{uid}` to Firestore ONLY when the teacher explicitly clicks Save Teacher Details.
+ * Basic salary (`basicPay`) is kept ONLY in local IndexedDB (and Drive MR files), never uploaded to Firestore.
  */
 export async function saveTeacherProfileExplicit(
   uid: string,
   profile: SchoolProfile
 ): Promise<SchoolProfile> {
-  const updated: SchoolProfile = {
+  const salaryMap: Record<string, string> = {};
+  const cloudTeachers = (profile.teachers || []).map((t) => {
+    if (t.basicPay) {
+      salaryMap[t.id] = t.basicPay;
+    }
+    return { ...t, basicPay: '' };
+  });
+
+  await saveLocalSalaries(uid, salaryMap);
+
+  const localUpdated: SchoolProfile = {
     ...profile,
     updatedAt: new Date().toISOString(),
   };
-  await saveLocalProfile(uid, updated);
+  await saveLocalProfile(uid, localUpdated);
 
+  const cloudUpdated: SchoolProfile = {
+    ...localUpdated,
+    teachers: cloudTeachers,
+  };
   const profileRef = doc(firestore, 'teachers', uid);
-  await setDoc(profileRef, updated);
+  await setDoc(profileRef, cloudUpdated, { merge: true });
 
-  return updated;
+  return localUpdated;
+}
+
+/**
+ * Updates only the teacher's aggregate report counter when they explicitly save an MR to Google Drive.
+ */
+export async function syncProfileReportCount(
+  uid: string,
+  totalReports: number,
+  periodLabel: string
+): Promise<void> {
+  const profileRef = doc(firestore, 'teachers', uid);
+  await setDoc(
+    profileRef,
+    {
+      reportsSavedCount: totalReports,
+      lastReportPeriod: periodLabel,
+      updatedAt: new Date().toISOString(),
+    },
+    { merge: true }
+  );
+}
+
+/**
+ * Admin-only query: fetches all teacher profiles from Firestore and measures latency.
+ */
+export async function fetchAllTeachersForAdmin(): Promise<{
+  records: AdminTeacherRecord[];
+  latencyMs: number;
+}> {
+  const start = performance.now();
+  const snap = await getDocs(collection(firestore, 'teachers'));
+  const latencyMs = Math.round(performance.now() - start);
+  const records: AdminTeacherRecord[] = snap.docs.map((d) => ({
+    uid: d.id,
+    profile: d.data() as SchoolProfile,
+  }));
+  return { records, latencyMs };
+}
+
+const ADMIN_HIDDEN_LOCAL_KEY = 'lumetaro_admin_hidden_teachers';
+
+/**
+ * Loads admin-hidden teacher timestamps (`uid -> hiddenAt ISO`).
+ * Never modifies the teacher's own document; falls back to localStorage if admin collection rule isn't published yet.
+ */
+export async function loadAdminHiddenTeachers(): Promise<Record<string, string>> {
+  let localMap: Record<string, string> = {};
+  try {
+    const raw = localStorage.getItem(ADMIN_HIDDEN_LOCAL_KEY);
+    if (raw) localMap = JSON.parse(raw) as Record<string, string>;
+  } catch {
+    // ignore
+  }
+
+  try {
+    const prefRef = doc(firestore, 'admin', 'preferences');
+    const snap = await getDoc(prefRef);
+    if (snap.exists()) {
+      const data = snap.data() as { hiddenTeachers?: Record<string, string> };
+      const merged = { ...localMap, ...(data.hiddenTeachers || {}) };
+      localStorage.setItem(ADMIN_HIDDEN_LOCAL_KEY, JSON.stringify(merged));
+      return merged;
+    }
+  } catch {
+    // fallback cleanly to localMap
+  }
+  return localMap;
+}
+
+export async function saveAdminHiddenTeachers(
+  hiddenTeachers: Record<string, string>
+): Promise<void> {
+  localStorage.setItem(ADMIN_HIDDEN_LOCAL_KEY, JSON.stringify(hiddenTeachers));
+  try {
+    const prefRef = doc(firestore, 'admin', 'preferences');
+    await setDoc(prefRef, { hiddenTeachers }, { merge: true });
+  } catch {
+    // still saved in localStorage
+  }
 }

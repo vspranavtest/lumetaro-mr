@@ -1,13 +1,14 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {
         navy: '#183D50',
-        teal: '#287B83',
-        softblue: '#EAF3F7',
-        mutedgrey: '#71828C',
+        teal: 'rgb(var(--accent-rgb) / <alpha-value>)',
+        softblue: 'rgb(var(--softbg-rgb) / <alpha-value>)',
+        mutedgrey: '#5A6B75',
       },
       fontFamily: {
         sans: ['Inter', 'Noto Sans Tamil', 'system-ui', 'sans-serif'],

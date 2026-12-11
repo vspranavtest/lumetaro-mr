@@ -2,28 +2,109 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --accent-rgb: 40 123 131;
+  --softbg-rgb: 234 243 247;
+}
+
 @layer base {
+  html,
   body {
+    overscroll-behavior-x: contain;
     font-family: 'Inter', 'Noto Sans Tamil', system-ui, sans-serif;
+  }
+
+  .dark input:not([type='file']),
+  .dark select,
+  .dark textarea {
+    background-color: #1e293b;
+    border-color: #334155;
+    color: #f1f5f9;
+  }
+
+  /* Remove browser up/down arrows on any remaining number inputs */
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
+    appearance: textfield;
   }
 }
 
-/* Legal page preview container */
+/* Portrait Legal page preview container (Pages 1, 2, 3) */
 .legal-page-sheet {
   width: 8.5in;
-  min-height: 13.3in;
+  min-height: 13.8in;
   background: #ffffff;
   color: #000000;
-  padding: 0.35in;
+  padding: 0.28in 0.3in;
   box-sizing: border-box;
-  border: 1px solid #cbd5e1;
-  box-shadow: 0 10px 25px -5px rgba(24, 61, 80, 0.12);
+  box-shadow: 0 10px 25px -5px rgba(24, 61, 80, 0.14);
+}
+
+/* Landscape Legal page preview container (Page 4) */
+.legal-page-landscape {
+  width: 14in;
+  min-height: 8.4in;
+  background: #ffffff;
+  color: #000000;
+  padding: 0.28in 0.3in;
+  box-sizing: border-box;
+  box-shadow: 0 10px 25px -5px rgba(24, 61, 80, 0.14);
+}
+
+/* Vertical rotated Tamil headers compatible with both Print and html2canvas PDF export */
+.vertical-th-box {
+  position: relative;
+  width: 100%;
+  min-height: 2.2rem;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vertical-th {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  white-space: nowrap;
+  line-height: 1.15;
+  text-align: center;
+}
+
+/* Center and middle-align all MR bordered table cells so borders never touch Tamil glyphs */
+.legal-page-sheet table.border-black th,
+.legal-page-sheet table.border-black td,
+.legal-page-landscape table.border-black th,
+.legal-page-landscape table.border-black td {
+  text-align: center !important;
+  vertical-align: middle !important;
+  line-height: 1.3;
+}
+
+.legal-page-sheet table.border-black th:not(.p-0),
+.legal-page-sheet table.border-black td:not(.p-0),
+.legal-page-landscape table.border-black th:not(.p-0),
+.legal-page-landscape table.border-black td:not(.p-0) {
+  padding: 3px 4px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 @media print {
   @page {
     size: legal portrait;
-    margin: 0.35in;
+    margin: 0.25in;
+  }
+
+  @page landscapePage {
+    size: legal landscape;
+    margin: 0.25in;
   }
 
   body {
@@ -52,7 +133,13 @@
     break-after: page;
   }
 
-  .legal-page-sheet:last-child {
+  .legal-page-landscape {
+    page: landscapePage;
+    width: 100% !important;
+    min-height: auto !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
     page-break-after: auto;
     break-after: auto;
   }

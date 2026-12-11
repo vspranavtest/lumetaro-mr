@@ -13,15 +13,23 @@ export interface LocalDraftRecord {
   updatedAt: string;
 }
 
+export interface LocalSalaryRecord {
+  uid: string;
+  salaries: Record<string, string>; // teacherId -> basicPay (never sent to Firestore)
+  updatedAt: string;
+}
+
 class LumetaroDB extends Dexie {
   profiles!: Table<CachedProfileRecord, string>;
   drafts!: Table<LocalDraftRecord, string>;
+  salaries!: Table<LocalSalaryRecord, string>;
 
   constructor() {
     super('LumetaroLocalDB');
-    this.version(1).stores({
+    this.version(2).stores({
       profiles: 'uid, cachedAt',
       drafts: 'key, updatedAt',
+      salaries: 'uid, updatedAt',
     });
   }
 }
@@ -38,6 +46,22 @@ export async function saveLocalProfile(uid: string, profile: SchoolProfile): Pro
     uid,
     profile,
     cachedAt: new Date().toISOString(),
+  });
+}
+
+export async function getLocalSalaries(uid: string): Promise<Record<string, string>> {
+  const record = await db.salaries.get(uid);
+  return record ? record.salaries : {};
+}
+
+export async function saveLocalSalaries(
+  uid: string,
+  salaries: Record<string, string>
+): Promise<void> {
+  await db.salaries.put({
+    uid,
+    salaries,
+    updatedAt: new Date().toISOString(),
   });
 }
 
